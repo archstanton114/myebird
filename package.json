@@ -1,0 +1,56 @@
+{
+  "name": "myebirdmap",
+  "version": "3.4.0",
+  "description": "Visualize all your eBird observations on a map!",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "node scripts/check-app.mjs",
+    "benchmark": "node scripts/benchmark-map.mjs",
+    "prepare:local": "node scripts/prepare-local.mjs",
+    "prepare:regions": "node scripts/prepare-regions.mjs",
+    "review:taxonomy": "node --env-file=.env scripts/review-taxonomy.mjs",
+    "check:build": "node scripts/check-build.mjs",
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "npm run check && node --test tests/*.test.js",
+    "prepare:cases": "python3 scripts/prepare-export-cases.py",
+    "test:export": "node scripts/check-export.mjs",
+    "benchmark:export": "node scripts/benchmark-export.mjs",
+    "test:browser": "playwright test",
+    "test:browser:report": "playwright show-report output/browser/report"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Zoziologie/my-ebird-map.git"
+  },
+  "private": true,
+  "type": "module",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Zoziologie/my-ebird-map/issues"
+  },
+  "homepage": "https://zoziologie.raphaelnussbaumer.com/my-ebird-map/",
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.64.1",
+    "eslint": "^10.13.0",
+    "globals": "^17.13.0",
+    "mapshaper": "0.7.100",
+    "prettier": "^3.9.10",
+    "vite": "^8.3.5"
+  },
+  "dependencies": {
+    "@zip.js/zip.js": "^2.24.0",
+    "bootstrap-icons": "^1.13.2",
+    "papaparse": "^5.7.0",
+    "supercluster": "^9.1.0"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}
