@@ -1567,3 +1567,13 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Popover fallback (see popover-fallback.js): hidden until opened, floats above the page. */
+.no-popover [popover] {
+  position: fixed;
+  z-index: 60;
+  display: none;
+}
+.no-popover [popover].popover-open {
+  display: block;
+}

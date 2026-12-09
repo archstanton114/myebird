@@ -1,3 +1,4 @@
+import './popover-fallback.js';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import { buildReplay, createReplay } from './replay.js';
 import regionNames from './assets/region-names.json';
