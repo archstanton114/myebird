@@ -1577,3 +1577,10 @@ body {
 .no-popover [popover].popover-open {
   display: block;
 }
+
+/* iPhone: keep the header clear of the status bar / notch (needs viewport-fit=cover in index.html). */
+body {
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: var(--paper);
+}

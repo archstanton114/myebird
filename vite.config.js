@@ -4,4 +4,8 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   base: process.env.VITE_BASE || '/my-ebird-map/',
   worker: { format: 'es' },
+  // Older iOS (before 16.4) ignores "@media (width<=760px)", which silently drops every
+  // phone layout rule. Target an older Safari so media queries keep the classic
+  // "(max-width:760px)" form.
+  build: { cssTarget: 'safari14' },
 });
