@@ -767,9 +767,13 @@ function endDrawing() {
   updatePolygon();
 }
 
-function addMapLayers() {
-  const palette = getComputedStyle(document.body);
-  map.setProjection(projection);
+// Fog only matters on the globe; on the flat map it just adds GPU work to every layer.
+function applyFog() {
+  if (!map) return;
+  if (projection !== 'globe') {
+    map.setFog(null);
+    return;
+  }
   map.setFog({
     color: theme === 'night' ? '#1d303e' : '#e2ecf3',
     'high-color': theme === 'night' ? '#29495f' : '#d2e2ed',
@@ -777,11 +781,18 @@ function addMapLayers() {
     'horizon-blend': 0.04,
     'star-intensity': theme === 'night' ? 0.15 : 0,
   });
+}
+function addMapLayers() {
+  const palette = getComputedStyle(document.body);
+  map.setProjection(projection);
+  applyFog();
   if (mapStyle === 'atlas')
     for (const layer of map.getStyle().layers) {
       if (layer.id === 'background')
         map.setPaintProperty(layer.id, 'background-color', theme === 'night' ? '#1d303e' : '#f3f5f4');
       if (layer.id === 'water') map.setPaintProperty(layer.id, 'fill-color', theme === 'night' ? '#234459' : '#cfdfeb');
+      if (layer.type === 'fill-extrusion' || layer.type === 'hillshade')
+        map.setLayoutProperty(layer.id, 'visibility', 'none');
       if (
         layer.type === 'symbol' &&
         (layer.id.includes('poi') || layer.id.includes('road') || layer.id.includes('airport'))
@@ -1001,6 +1012,8 @@ async function initializeMap() {
     zoom: window.innerWidth < 760 ? 0.5 : 1.22,
     ...preferences.camera,
     attributionControl: true,
+    fadeDuration: 0,
+    maxTileCacheSize: 16,
   });
   if (import.meta.env.DEV) window.designMap = map;
   map.on('style.load', () => {
@@ -1011,6 +1024,15 @@ async function initializeMap() {
     if (replay) return;
     refresh(false);
     savePreferences();
+  });
+  const mapCanvas = map.getCanvas();
+  mapCanvas.addEventListener('webglcontextlost', () => {
+    $('#map-message').textContent = 'The phone reset the map graphics (low memory). Zoom out a little if it stays blank.';
+    $('#map-message').hidden = false;
+  });
+  mapCanvas.addEventListener('webglcontextrestored', () => {
+    $('#map-message').hidden = true;
+    map.triggerRepaint();
   });
   map.on('error', (event) => {
     if (event.error?.status === 401 || event.error?.status === 403) {
@@ -1473,7 +1495,10 @@ $('#settings-form').onchange = async (event) => {
   document.body.classList.toggle('night', theme === 'night');
   savePreferences();
   let styleReady;
-  if (event.target.id === 'projection') map?.setProjection(projection);
+  if (event.target.id === 'projection') {
+      map?.setProjection(projection);
+      applyFog();
+    }
   else if (event.target.name === 'theme' || event.target.id === 'background') {
     if (state && map) styleReady = new Promise((resolve) => map.once('style.load', resolve));
     changeMapStyle();
