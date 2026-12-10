@@ -1669,6 +1669,18 @@ delete dataset.records;
 $('#import-status').textContent = dataset.label;
 document.body.classList.toggle('night', theme === 'night');
 $(`input[name="theme"][value="${themeMode}"]`).checked = true;
+// Collapsible "Map view" panel (starts collapsed on phones so it does not cover the map).
+const mapPanel = document.querySelector('.polygon-control');
+const mapPanelToggle = $('#map-panel-toggle');
+function setMapPanelCollapsed(collapsed) {
+  mapPanel.classList.toggle('collapsed', collapsed);
+  const label = collapsed ? 'Expand map view panel' : 'Collapse map view panel';
+  mapPanelToggle.setAttribute('aria-expanded', String(!collapsed));
+  mapPanelToggle.setAttribute('aria-label', label);
+  mapPanelToggle.title = label;
+}
+mapPanelToggle.addEventListener('click', () => setMapPanelCollapsed(!mapPanel.classList.contains('collapsed')));
+setMapPanelCollapsed(matchMedia('(max-width: 760px)').matches);
 $('#projection').value = projection;
 $('#background').value = mapStyle;
 $('#clustering').value = grouping;

@@ -216,6 +216,16 @@
         <div id="map"></div>
         <div class="map-message" id="map-message" hidden></div>
         <div class="polygon-control" aria-label="Map grouping">
+          <button
+            id="map-panel-toggle"
+            class="map-panel-toggle"
+            type="button"
+            aria-expanded="true"
+            aria-label="Collapse map view panel"
+            title="Collapse map view panel"
+          >
+            <i class="bi bi-chevron-up" aria-hidden="true"></i>
+          </button>
           <label class="map-grouping" for="clustering"
             ><span><i class="bi bi-layers" aria-hidden="true"></i> Map view</span
             ><select id="clustering">

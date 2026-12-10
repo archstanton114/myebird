@@ -1584,3 +1584,38 @@ body {
   padding-top: env(safe-area-inset-top, 0px);
   background: var(--paper);
 }
+
+/* Collapsible Map view panel */
+.map-panel-toggle {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 1;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.map-panel-toggle .bi {
+  transition: transform 0.15s;
+}
+.polygon-control.collapsed {
+  min-width: 0;
+}
+.polygon-control.collapsed .map-panel-toggle .bi {
+  transform: rotate(180deg);
+}
+.polygon-control.collapsed > :not(.map-grouping):not(.map-panel-toggle) {
+  display: none !important;
+}
+.polygon-control.collapsed .map-grouping select {
+  display: none !important;
+}
+.polygon-control.collapsed .map-grouping {
+  padding-right: 48px;
+}
