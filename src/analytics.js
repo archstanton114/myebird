@@ -51,8 +51,15 @@ export function initializeAnalyticsChoice() {
     notice.hidden = false;
     document.querySelector('#analytics-accept').focus();
   };
+  // Default to "declined" without asking. Analytics only turns on if the person
+  // explicitly allows it later via "Analytics settings".
+  try {
+    if (localStorage.getItem(consentKey) === null) localStorage.setItem(consentKey, 'denied');
+  } catch {
+    /* storage unavailable: leave analytics off */
+  }
   if (localStorage.getItem(consentKey) === 'granted') loadAnalytics();
-  else if (localStorage.getItem(consentKey) !== 'denied') notice.hidden = false;
+  else notice.hidden = true;
 
   document.querySelector('#analytics-accept').onclick = () => {
     localStorage.setItem(consentKey, 'granted');
