@@ -1149,7 +1149,7 @@ dialog th {
     display: none;
   }
 }
-@media (max-height: 800px) and (min-width: 761px) {
+@media (max-height: 800px) and (min-width: 761px) and (min-height: 501px) {
   .sidebar-intro h1 {
     font-size: 30px;
     margin: 10px 0;
@@ -1184,7 +1184,7 @@ dialog th {
     font-size: 26px;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   .design-bar {
     height: 37px;
     padding: 0 13px;
@@ -1493,7 +1493,7 @@ body {
 .results {
   scrollbar-color: var(--line) transparent;
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   .mobile-results {
     bottom: 148px;
   }
@@ -1541,7 +1541,7 @@ body {
 .mobile-close {
   display: none;
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   .sidebar {
     visibility: hidden;
   }
@@ -1618,4 +1618,9 @@ body {
 }
 .polygon-control.collapsed .map-grouping {
   padding-right: 48px;
+}
+
+/* Zoom buttons removed (pinch / double-tap to zoom). */
+.map-tools {
+  display: none !important;
 }

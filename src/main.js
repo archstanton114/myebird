@@ -1009,7 +1009,7 @@ async function initializeMap() {
     style: `mapbox://styles/mapbox/${styles[mapStyle]}`,
     projection,
     center: [12, 22],
-    zoom: window.innerWidth < 760 ? 0.5 : 1.22,
+    zoom: matchMedia('(max-width: 760px), (max-height: 500px)').matches ? 0.5 : 1.22,
     ...preferences.camera,
     attributionControl: true,
     fadeDuration: 0,
@@ -1680,7 +1680,7 @@ function setMapPanelCollapsed(collapsed) {
   mapPanelToggle.title = label;
 }
 mapPanelToggle.addEventListener('click', () => setMapPanelCollapsed(!mapPanel.classList.contains('collapsed')));
-setMapPanelCollapsed(matchMedia('(max-width: 760px)').matches);
+setMapPanelCollapsed(matchMedia('(max-width: 760px), (max-height: 500px)').matches);
 $('#projection').value = projection;
 $('#background').value = mapStyle;
 $('#clustering').value = grouping;

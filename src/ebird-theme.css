@@ -200,7 +200,7 @@ nav .nav-active {
   color: #b4cfdf;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   .brand {
     font-size: 26px;
     min-width: 0;
@@ -574,7 +574,7 @@ a.popup-stat:focus-visible {
   font-size: 10px;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   .header {
     height: 56px;
     padding-inline: 16px;
@@ -699,7 +699,7 @@ a.popup-stat:focus-visible {
   top: auto;
   bottom: 132px;
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   .polygon-control {
     top: 12px;
     left: 12px;
@@ -820,7 +820,7 @@ a.popup-stat:focus-visible {
   padding: 9px 5px;
   font-size: 12px;
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   .date-range {
     grid-template-columns: 1fr;
   }
@@ -938,7 +938,7 @@ a.popup-stat:focus-visible {
     display: none;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   .sidebar {
     width: auto;
     min-width: 0;
@@ -1204,7 +1204,7 @@ svg.metric-icon {
 .popup-stat .metric-icon {
   font-size: 13px;
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   .brand {
     font-size: 18px;
     gap: 7px;
@@ -1346,7 +1346,7 @@ svg.metric-icon {
 .mobile-results {
   border-radius: 3px;
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   .brand {
     font-size: 22px;
     letter-spacing: -0.6px;
@@ -1483,7 +1483,7 @@ svg.metric-icon {
 .setting-check {
   margin: 9px 0;
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   .date-range {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1652,7 +1652,7 @@ svg.metric-icon {
     animation: none;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   .header {
     height: 112px;
     flex-wrap: wrap;
@@ -2022,7 +2022,7 @@ svg.metric-icon {
   color: var(--ink);
   font-size: 13px;
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   .header {
     height: 68px;
     flex-wrap: nowrap;
@@ -2186,7 +2186,7 @@ svg.metric-icon {
     top: 148px;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   .header {
     gap: 10px;
     padding: 10px 12px;
@@ -2291,7 +2291,7 @@ body {
   height: 14px;
   color: currentColor;
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   .bottom-dock {
     width: calc(100% - 24px);
   }
@@ -2523,7 +2523,7 @@ body {
 .replaying .polygon-control .species-selection {
   border-top: 0;
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   .header .metric-selector {
     gap: 10px;
   }
@@ -2587,7 +2587,7 @@ body {
   pointer-events: none;
   z-index: -1;
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   .replay-transport {
     gap: 8px;
   }
