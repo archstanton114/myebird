@@ -1163,7 +1163,7 @@ async function initializeMap() {
         const bounds = polygonBounds || new mapboxgl.LngLatBounds();
         if (!polygonBounds) for (const record of rows) bounds.extend([record.longitude, record.latitude]);
         map.fitBounds(bounds, { padding: 50, maxZoom: 12, retainPadding: false });
-      } else if (!p.highSeas) map.flyTo({ center: feature.geometry.coordinates, zoom: Math.max(15, map.getZoom()) });
+      }
     }
   });
   map.on('dblclick', (event) => {
