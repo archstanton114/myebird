@@ -1712,3 +1712,22 @@ body {
     box-shadow: -10px 0 8px -4px var(--paper);
   }
 }
+
+/* Header year picker */
+.year-picker select {
+  max-width: 112px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+  cursor: pointer;
+}
+.year-picker select:hover,
+.year-picker select:focus-visible {
+  color: var(--green);
+}
+.replaying .year-picker {
+  display: none;
+}

@@ -380,6 +380,22 @@ async function transferDrive(action) {
   }
 }
 
+// Header year picker: "All time" plus every year in the data. It drives the same From/To years as Settings.
+function syncYearQuick() {
+  const select = $('#year-quick');
+  const years = [
+    ...new Set([...records.map((record) => record.date.slice(0, 4)), yearFrom, yearTo].filter(Boolean)),
+  ]
+    .sort()
+    .reverse();
+  const custom = yearFrom !== yearTo;
+  select.innerHTML =
+    '<option value="">All time</option>' +
+    years.map((year) => `<option>${year}</option>`).join('') +
+    (custom ? '<option value="custom" hidden>Custom years</option>' : '');
+  select.value = custom ? 'custom' : yearFrom;
+}
+
 function setDateBounds() {
   const years = [
     ...new Set([...records.map((record) => record.date.slice(0, 4)), yearFrom, yearTo].filter(Boolean)),
@@ -398,6 +414,7 @@ function setDateBounds() {
     $(`#date-${end}-year`).value = end === 'from' ? yearFrom : yearTo;
     $(`#date-${end}-month`).value = end === 'from' ? monthFrom : monthTo;
   }
+  syncYearQuick();
 }
 
 function hideSpeciesTooltip() {
@@ -1577,6 +1594,13 @@ $('#clustering').onchange = async () => {
   }
   updateMapMetric();
 };
+$('#year-quick').onchange = (event) => {
+  const year = event.target.value;
+  if (year === 'custom') return;
+  $('#date-from-year').value = year;
+  $('#date-to-year').value = year;
+  $('#date-from-year').dispatchEvent(new Event('change', { bubbles: true }));
+};
 $('#close-settings').onclick = () => $('#settings-dialog').hidePopover();
 $('#settings-form').onsubmit = (event) => {
   event.preventDefault();
@@ -1592,6 +1616,7 @@ $('#settings-form').onchange = async (event) => {
     yearTo = to;
     monthFrom = $('#date-from-month').value;
     monthTo = $('#date-to-month').value;
+    syncYearQuick();
   }
 
   const state = replay?.snapshot();
