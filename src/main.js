@@ -98,6 +98,27 @@ const resultGroups = new Map();
 let locationHighlights = new Map(),
   hoveredLocation = '';
 
+// If a popup is cut off (or sits under the map controls), pan the map - never zoom - so it lands near the top middle.
+function fitPopupInView(popup) {
+  const element = popup?.getElement();
+  if (!map || !element) return;
+  requestAnimationFrame(() => {
+    const container = map.getContainer().getBoundingClientRect();
+    const rect = element.getBoundingClientRect();
+    const margin = 12,
+      topGap = 72;
+    const cutOff =
+      rect.left < container.left + margin ||
+      rect.right > container.right - margin ||
+      rect.top < container.top + 56 ||
+      rect.bottom > container.bottom - margin;
+    if (!cutOff) return;
+    const dx = rect.left + rect.width / 2 - (container.left + container.width / 2);
+    const dy = rect.top - (container.top + topGap);
+    map.panBy([dx, dy], { duration: 350 });
+  });
+}
+
 function highlightLocation(key = '') {
   const source = map?.getSource('location-highlight');
   if (!source || key === hoveredLocation) return;
@@ -1158,12 +1179,13 @@ async function initializeMap() {
         liferToggle.addEventListener('click', () => {
           liferListElement.hidden = !liferListElement.hidden;
           liferToggle.setAttribute('aria-expanded', String(!liferListElement.hidden));
+          fitPopupInView(locationPopup);
         });
       if (!p.highSeas && (p.grouping === 'country' || p.grouping === 'region' || p.grouping === 'county')) {
         const bounds = polygonBounds || new mapboxgl.LngLatBounds();
         if (!polygonBounds) for (const record of rows) bounds.extend([record.longitude, record.latitude]);
         map.fitBounds(bounds, { padding: 50, maxZoom: 12, retainPadding: false });
-      }
+      } else fitPopupInView(locationPopup);
     }
   });
   map.on('dblclick', (event) => {
