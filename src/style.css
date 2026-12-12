@@ -1703,16 +1703,6 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Keep Replay reachable when the stats row scrolls on small screens. */
-@media (max-width: 760px), (max-height: 500px) {
-  .header .stats.metric-selector > #replay-start {
-    position: sticky;
-    right: 0;
-    z-index: 1;
-    box-shadow: -10px 0 8px -4px var(--paper);
-  }
-}
-
 /* Header year picker */
 .year-picker select {
   max-width: 112px;
