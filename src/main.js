@@ -1048,6 +1048,14 @@ async function initializeMap() {
     maxTileCacheSize: 16,
   });
   if (import.meta.env.DEV) window.designMap = map;
+  // Turn off Mapbox's one-finger "tap, then drag" zoom. After tapping to close a popup, the next swipe
+  // started within half a second was read as that gesture and zoomed instead of panning.
+  // Pinch zoom and double-tap zoom are unaffected.
+  try {
+    map.handlers._handlersById.tapDragZoom.disable();
+  } catch {
+    /* handler not present in this Mapbox version */
+  }
   map.on('style.load', () => {
     addMapLayers();
     refresh(false);
