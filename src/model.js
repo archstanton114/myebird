@@ -1,4 +1,5 @@
 import { regionalExoticStatus } from './exotic-rules.js';
+import { raptorSpecies } from './raptors.js';
 
 // Retain taxonomy identity separately from observation-level exotic status.
 export function taxonomyIndex(taxonomy) {
@@ -69,6 +70,7 @@ export function prepareRecords(records) {
   const first = new Map();
   for (const record of records) {
     record.lifer = false;
+    record.raptor = Boolean(record.species && raptorSpecies.has(record.species));
     record.countyKey = record.countyCode || (record.county ? `${record.region}|${record.county}` : null);
     if (record.count === 0 || !record.species || record.exotic === 'X') continue;
     const best = first.get(record.species);
@@ -80,6 +82,7 @@ export function prepareRecords(records) {
 
 export function summarize(records) {
   const species = new Set(),
+    raptors = new Set(),
     checklists = new Set(),
     locations = new Set(),
     countries = new Set();
@@ -95,11 +98,14 @@ export function summarize(records) {
     observations++;
     individuals += record.count ?? 0;
     if (record.lifer) lifers++;
-    if (record.species && record.exotic !== 'X') species.add(record.species);
-    else additional++;
+    if (record.species && record.exotic !== 'X') {
+      species.add(record.species);
+      if (record.raptor) raptors.add(record.species);
+    } else additional++;
   }
   return {
     species: species.size,
+    raptors: raptors.size,
     checklists: checklists.size,
     locations: locations.size,
     countries: countries.size,

@@ -1640,7 +1640,8 @@ body {
     flex: 0 0 auto;
   }
 }
-.replaying .stat[data-metric='lifers'] {
+.replaying .stat[data-metric='lifers'],
+.replaying .stat[data-metric='raptors'] {
   display: none;
 }
 .popup-stats {
@@ -1648,7 +1649,7 @@ body {
 }
 
 /* Popup: Lifers dropdown with a scrollable list of first sightings */
-.popup-stat.lifers-toggle {
+.popup-stat.stat-toggle {
   grid-column: 1 / -1;
   flex-direction: row;
   align-items: center;
@@ -1663,31 +1664,32 @@ body {
   text-align: left;
   cursor: pointer;
 }
-.lifers-toggle .metric-label {
+.stat-toggle .metric-label {
   flex: 1;
   margin: 0;
   font-size: 13px;
 }
-.lifers-toggle .bi {
+.stat-toggle .bi {
   color: var(--muted);
   transition: transform 0.15s;
 }
-.lifers-toggle[aria-expanded='true'] .bi {
+.stat-toggle[aria-expanded='true'] .bi {
   transform: rotate(180deg);
 }
-.lifer-list {
+.stat-list {
+  grid-column: 1 / -1;
   max-height: 200px;
   margin-top: 8px;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
-.lifer-list ul {
+.stat-list ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.lifer-list li {
+.stat-list li {
   display: flex;
   justify-content: space-between;
   gap: 12px;
@@ -1695,8 +1697,18 @@ body {
   border-bottom: 1px solid #8a9ba833;
   font-size: 14px;
 }
-.lifer-date {
+.stat-list-note {
   flex-shrink: 0;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+
+/* Keep Replay reachable when the stats row scrolls on small screens. */
+@media (max-width: 760px), (max-height: 500px) {
+  .header .stats.metric-selector > #replay-start {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    box-shadow: -10px 0 8px -4px var(--paper);
+  }
 }

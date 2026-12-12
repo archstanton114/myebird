@@ -98,6 +98,8 @@ const resultGroups = new Map();
 let locationHighlights = new Map(),
   hoveredLocation = '';
 
+const raptorIconPath = 'M0 6.5c3 .2 5.2-1.6 6.2-4L8 5l1.8-2.5c1 2.4 3.2 4.2 6.2 4-2.2 1-3.6 2.6-4.2 5L8 8.6l-3.8 2.9C3.6 9.1 2.2 7.5 0 6.5z';
+
 // If a popup is cut off (or sits under the map controls), pan the map - never zoom - so it lands near the top middle.
 function fitPopupInView(popup) {
   const element = popup?.getElement();
@@ -187,7 +189,7 @@ function updateMapLegend(metric) {
   $('#map-legend').title =
     `Continuous logarithmic scale from ${maximum ? 1 : 0} to ${format(maximum)}; zero is gray. Based on the full file${selectedCodes.size ? ' for the selected taxa' : ''}; stable across zoom, date and area filters.`;
   $('#map-legend').innerHTML =
-    `<strong>${{ species: 'Species', checklists: 'Checklists', observations: 'Observations', individuals: 'Birds', locations: 'Locations', lifers: 'Lifers' }[metric]}</strong><div class="continuous-map-ramp" style="background:${maximum > 1 ? `linear-gradient(to right, ${mapPalette.join(',')})` : maximum ? mapPalette.at(-1) : '#87939b'}"></div><div class="continuous-map-ticks">${ticks.map((value) => `<span style="left:${maximum <= 1 ? 100 : ((Math.log(value + 1) - Math.log(2)) / (Math.log(maximum + 1) - Math.log(2))) * 100}%" title="${format(value)}">${format(value)}</span>`).join('')}</div>`;
+    `<strong>${{ species: 'Species', checklists: 'Checklists', observations: 'Observations', individuals: 'Birds', locations: 'Locations', lifers: 'Lifers', raptors: 'Raptors' }[metric]}</strong><div class="continuous-map-ramp" style="background:${maximum > 1 ? `linear-gradient(to right, ${mapPalette.join(',')})` : maximum ? mapPalette.at(-1) : '#87939b'}"></div><div class="continuous-map-ticks">${ticks.map((value) => `<span style="left:${maximum <= 1 ? 100 : ((Math.log(value + 1) - Math.log(2)) / (Math.log(maximum + 1) - Math.log(2))) * 100}%" title="${format(value)}">${format(value)}</span>`).join('')}</div>`;
 }
 
 function updateMapMetric() {
@@ -592,6 +594,7 @@ function refresh(updateSource = true) {
     ['individuals', 'individuals'],
     ['places', 'locations'],
     ['lifers', 'lifers'],
+    ['raptors', 'raptors'],
   ]) {
     $(`#${id}-count`).textContent =
       key === 'individuals' ? formatMapCount(totals[key], totals.observations) : format(totals[key]);
@@ -1129,35 +1132,65 @@ async function initializeMap() {
               [...new Set(rows.map((record) => record.checklist))],
               selectedCodes.size === 1 ? [...selectedCodes][0] : '',
             );
-      const stats = [
-        ['species', 'Species', 'species'],
-        ['checklists', 'Checklists', 'checklist'],
-        ['observations', 'Observations', 'check'],
-        ['individuals', 'Birds', 'count'],
-        ['lifers', 'Lifers', 'species'],
-      ]
-        .map(([key, label, icon]) => {
-          if (key === 'lifers' && p.lifers > 0)
-            return `<button type="button" class="popup-stat lifers-toggle" aria-expanded="false" aria-controls="lifer-list" title="Show the species you first saw here"><span class="stat-value"><svg class="metric-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#Icon--${icon}"/></svg><span>${format(p.lifers)}</span></span><span class="metric-label">${label}</span><i class="bi bi-chevron-down" aria-hidden="true"></i></button>`;
-          const linked = links[key];
-          const tag = linked ? 'a' : 'div';
-          const attributes = linked
-            ? ` href="${escapeHtml(linked)}" target="_blank" rel="noopener" title="View your ${label.toLowerCase()} on eBird"`
-            : '';
-          return `<${tag} class="popup-stat"${attributes}><span class="stat-value"><svg class="metric-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#Icon--${icon}"/></svg><span>${key === 'individuals' && p.individuals === 0 && p.observations > 0 ? 'X' : format(p[key])}</span></span><span class="metric-label">${label}</span></${tag}>`;
-        })
-        .join('');
       const liferRows = p.lifers
         ? rows.filter((record) => record.lifer).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
         : [];
-      const liferList = liferRows.length
-        ? `<div class="lifer-list" id="lifer-list" hidden><ul>${liferRows
-            .map(
-              (record) =>
-                `<li><span class="lifer-name">${escapeHtml(record.speciesName || record.name)}</span><span class="lifer-date">${escapeHtml(record.date)}</span></li>`,
+      const raptorMap = new Map();
+      if (p.raptors)
+        for (const record of rows) {
+          if (!record.raptor || record.count === 0 || record.exotic === 'X') continue;
+          const entry = raptorMap.get(record.species) || {
+            name: record.speciesName || record.name,
+            order: record.taxonOrder,
+            birds: 0,
+          };
+          entry.birds += record.count ?? 0;
+          raptorMap.set(record.species, entry);
+        }
+      const raptorRows = [...raptorMap.values()].sort((a, b) => a.order - b.order);
+      const statToggle = (id, label, count, title, icon) =>
+        `<button type="button" class="popup-stat stat-toggle" aria-expanded="false" aria-controls="${id}" title="${title}"><span class="stat-value">${icon}<span>${format(count)}</span></span><span class="metric-label">${label}</span><i class="bi bi-chevron-down" aria-hidden="true"></i></button>`;
+      const statList = (id, items) =>
+        `<div class="stat-list" id="${id}" hidden><ul>${items
+          .map(
+            ([name, note]) =>
+              `<li><span>${escapeHtml(name)}</span><span class="stat-list-note">${escapeHtml(note)}</span></li>`,
+          )
+          .join('')}</ul></div>`;
+      const speciesIcon = '<svg class="metric-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#Icon--species"/></svg>';
+      const raptorIcon = `<svg class="metric-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="${raptorIconPath}"/></svg>`;
+      const stats =
+        [
+          ['species', 'Species', 'species'],
+          ['checklists', 'Checklists', 'checklist'],
+          ['observations', 'Observations', 'check'],
+          ['individuals', 'Birds', 'count'],
+          ['lifers', 'Lifers', 'species'],
+        ]
+          .map(([key, label, icon]) => {
+            if (key === 'lifers' && liferRows.length)
+              return (
+                statToggle('stat-list-lifers', label, p.lifers, 'Show the species you first saw here', speciesIcon) +
+                statList(
+                  'stat-list-lifers',
+                  liferRows.map((record) => [record.speciesName || record.name, record.date]),
+                )
+              );
+            const linked = links[key];
+            const tag = linked ? 'a' : 'div';
+            const attributes = linked
+              ? ` href="${escapeHtml(linked)}" target="_blank" rel="noopener" title="View your ${label.toLowerCase()} on eBird"`
+              : '';
+            return `<${tag} class="popup-stat"${attributes}><span class="stat-value"><svg class="metric-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#Icon--${icon}"/></svg><span>${key === 'individuals' && p.individuals === 0 && p.observations > 0 ? 'X' : format(p[key])}</span></span><span class="metric-label">${label}</span></${tag}>`;
+          })
+          .join('') +
+        (raptorRows.length
+          ? statToggle('stat-list-raptors', 'Raptors', raptorRows.length, 'Show the raptor species seen here', raptorIcon) +
+            statList(
+              'stat-list-raptors',
+              raptorRows.map((entry) => [entry.name, entry.birds ? String(entry.birds) : 'X']),
             )
-            .join('')}</ul></div>`
-        : '';
+          : '');
       const title =
         p.grouping === 'country' || p.grouping === 'region' || (p.grouping === 'county' && !String(p.id).includes('|'))
           ? `<a href="https://ebird.org/${p.grouping === 'country' || p.grouping === 'region' || p.grouping === 'county' ? 'region' : 'hotspot'}/${encodeURIComponent(p.id)}" target="_blank" rel="noopener" title="View ${p.grouping === 'country' || p.grouping === 'region' || p.grouping === 'county' ? p.grouping : 'location'} on eBird">${escapeHtml(name)}</a>`
@@ -1178,17 +1211,18 @@ async function initializeMap() {
               : event.lngLat,
         )
         .setHTML(
-          `<section class="location-popup"><h3>${title}</h3><div class="popup-stats">${stats}</div>${liferList}${p.approximate ? `<p class="popup-note">Illustrative area: ${p.boundaryMethod === 'eBird bounding box' ? 'eBird bounding box, not a land or reef outline' : 'country land divided by nearest region centre; not an administrative boundary'}. Counts follow your eBird region code.</p>` : ''}${p.highSeas ? '<p class="popup-note">All High Seas observations in this selection, shown at one representative observation site. No maritime boundary is implied.</p>' : ''}${dataset.kind === 'synthetic' ? '<p class="popup-note">Demonstration data</p>' : ''}</section>`,
+          `<section class="location-popup"><h3>${title}</h3><div class="popup-stats">${stats}</div>${p.approximate ? `<p class="popup-note">Illustrative area: ${p.boundaryMethod === 'eBird bounding box' ? 'eBird bounding box, not a land or reef outline' : 'country land divided by nearest region centre; not an administrative boundary'}. Counts follow your eBird region code.</p>` : ''}${p.highSeas ? '<p class="popup-note">All High Seas observations in this selection, shown at one representative observation site. No maritime boundary is implied.</p>' : ''}${dataset.kind === 'synthetic' ? '<p class="popup-note">Demonstration data</p>' : ''}</section>`,
         )
         .addTo(map);
-      const liferToggle = locationPopup.getElement().querySelector('.lifers-toggle');
-      const liferListElement = locationPopup.getElement().querySelector('.lifer-list');
-      if (liferToggle && liferListElement)
-        liferToggle.addEventListener('click', () => {
-          liferListElement.hidden = !liferListElement.hidden;
-          liferToggle.setAttribute('aria-expanded', String(!liferListElement.hidden));
+      const popupElement = locationPopup.getElement();
+      for (const toggle of popupElement.querySelectorAll('.stat-toggle')) {
+        const list = popupElement.querySelector(`#${toggle.getAttribute('aria-controls')}`);
+        toggle.addEventListener('click', () => {
+          list.hidden = !list.hidden;
+          toggle.setAttribute('aria-expanded', String(!list.hidden));
           fitPopupInView(locationPopup);
         });
+      }
       if (!p.highSeas && (p.grouping === 'country' || p.grouping === 'region' || p.grouping === 'county')) {
         const bounds = polygonBounds || new mapboxgl.LngLatBounds();
         if (!polygonBounds) for (const record of rows) bounds.extend([record.longitude, record.latitude]);
@@ -1279,7 +1313,7 @@ async function enterReplay(resume) {
   $('#replay-controls').hidden = false;
   data.scales = selectionColorScales || colorScales;
   const replayMetric = resume?.metric || metric;
-  replay = createReplay(map, data, replayMetric === 'lifers' ? 'species' : replayMetric, updateMapLegend, resume);
+  replay = createReplay(map, data, ['lifers', 'raptors'].includes(replayMetric) ? 'species' : replayMetric, updateMapLegend, resume);
   map.stop();
   map.resize();
   const bounds = new mapboxgl.LngLatBounds();
@@ -1590,7 +1624,7 @@ document.querySelectorAll('[data-metric]').forEach(
   (button) =>
     (button.onclick = () => {
       if (replay) {
-        if (button.dataset.metric !== 'lifers') replay.setMetric(button.dataset.metric);
+        if (!['lifers', 'raptors'].includes(button.dataset.metric)) replay.setMetric(button.dataset.metric);
         return;
       }
       metric = button.dataset.metric;

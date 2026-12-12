@@ -23,6 +23,7 @@ export function groupMapRecords(records, grouping = 'auto') {
               ? `${record.county}, ${record.region}`
               : record.location,
         species: new Set(),
+        raptors: new Set(),
         checklists: new Set(),
         locations: new Map(),
         countries: new Set(),
@@ -39,8 +40,10 @@ export function groupMapRecords(records, grouping = 'auto') {
     group.observations++;
     group.individuals += record.count ?? 0;
     if (record.lifer) group.lifers++;
-    if (record.species && record.exotic !== 'X') group.species.add(record.species);
-    else group.additional++;
+    if (record.species && record.exotic !== 'X') {
+      group.species.add(record.species);
+      if (record.raptor) group.raptors.add(record.species);
+    } else group.additional++;
   }
   return [...groups].map(([id, group]) => {
     let x = 0,
@@ -72,6 +75,8 @@ export function groupMapRecords(records, grouping = 'auto') {
         individuals: group.individuals,
         additional: group.additional,
         lifers: group.lifers,
+        raptors: group.raptors.size,
+        raptorIds: [...group.raptors],
         speciesIds: [...group.species],
         checklistIds: [...group.checklists],
       },
@@ -117,6 +122,7 @@ export function indexMapLocations(points) {
     maxZoom: 14,
     map: (props) => ({
       speciesIds: new Set(props.speciesIds),
+      raptorIds: new Set(props.raptorIds),
       checklistIds: new Set(props.checklistIds),
       observations: props.observations,
       individuals: props.individuals,
@@ -127,6 +133,8 @@ export function indexMapLocations(points) {
       // Copy sets: Supercluster may shallow-copy a child cluster's properties.
       accumulated.speciesIds = new Set(accumulated.speciesIds);
       for (const id of props.speciesIds) accumulated.speciesIds.add(id);
+      accumulated.raptorIds = new Set(accumulated.raptorIds);
+      for (const id of props.raptorIds) accumulated.raptorIds.add(id);
       accumulated.checklistIds = new Set(accumulated.checklistIds);
       for (const id of props.checklistIds) accumulated.checklistIds.add(id);
       accumulated.observations += props.observations;
@@ -148,6 +156,7 @@ export function clusteredMapFeatures(index, zoom) {
         cluster_id: p.cluster_id,
         point_count: p.point_count,
         species: p.speciesIds.size,
+        raptors: p.raptorIds.size,
         checklists: p.checklistIds.size,
         observations: p.observations,
         individuals: p.individuals,
