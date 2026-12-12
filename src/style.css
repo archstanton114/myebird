@@ -1646,3 +1646,57 @@ body {
 .popup-stats {
   grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
 }
+
+/* Popup: Lifers dropdown with a scrollable list of first sightings */
+.popup-stat.lifers-toggle {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #8a9ba855;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lifers-toggle .metric-label {
+  flex: 1;
+  margin: 0;
+  font-size: 13px;
+}
+.lifers-toggle .bi {
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+.lifers-toggle[aria-expanded='true'] .bi {
+  transform: rotate(180deg);
+}
+.lifer-list {
+  max-height: 200px;
+  margin-top: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.lifer-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lifer-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 4px;
+  border-bottom: 1px solid #8a9ba833;
+  font-size: 14px;
+}
+.lifer-date {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}

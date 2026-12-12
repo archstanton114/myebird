@@ -1108,6 +1108,8 @@ async function initializeMap() {
         ['lifers', 'Lifers', 'species'],
       ]
         .map(([key, label, icon]) => {
+          if (key === 'lifers' && p.lifers > 0)
+            return `<button type="button" class="popup-stat lifers-toggle" aria-expanded="false" aria-controls="lifer-list" title="Show the species you first saw here"><span class="stat-value"><svg class="metric-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#Icon--${icon}"/></svg><span>${format(p.lifers)}</span></span><span class="metric-label">${label}</span><i class="bi bi-chevron-down" aria-hidden="true"></i></button>`;
           const linked = links[key];
           const tag = linked ? 'a' : 'div';
           const attributes = linked
@@ -1116,9 +1118,20 @@ async function initializeMap() {
           return `<${tag} class="popup-stat"${attributes}><span class="stat-value"><svg class="metric-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#Icon--${icon}"/></svg><span>${key === 'individuals' && p.individuals === 0 && p.observations > 0 ? 'X' : format(p[key])}</span></span><span class="metric-label">${label}</span></${tag}>`;
         })
         .join('');
+      const liferRows = p.lifers
+        ? rows.filter((record) => record.lifer).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+        : [];
+      const liferList = liferRows.length
+        ? `<div class="lifer-list" id="lifer-list" hidden><ul>${liferRows
+            .map(
+              (record) =>
+                `<li><span class="lifer-name">${escapeHtml(record.speciesName || record.name)}</span><span class="lifer-date">${escapeHtml(record.date)}</span></li>`,
+            )
+            .join('')}</ul></div>`
+        : '';
       const title =
         p.grouping === 'country' || p.grouping === 'region' || (p.grouping === 'county' && !String(p.id).includes('|'))
-          ? `<a href="https://ebird.org/${p.grouping === 'country' || p.grouping === 'region' ? 'region' : 'hotspot'}/${encodeURIComponent(p.id)}" target="_blank" rel="noopener" title="View ${p.grouping === 'country' || p.grouping === 'region' ? p.grouping : 'location'} on eBird">${escapeHtml(name)}</a>`
+          ? `<a href="https://ebird.org/${p.grouping === 'country' || p.grouping === 'region' || p.grouping === 'county' ? 'region' : 'hotspot'}/${encodeURIComponent(p.id)}" target="_blank" rel="noopener" title="View ${p.grouping === 'country' || p.grouping === 'region' || p.grouping === 'county' ? p.grouping : 'location'} on eBird">${escapeHtml(name)}</a>`
           : escapeHtml(name);
       const boundary =
         p.grouping === 'country'
@@ -1136,9 +1149,16 @@ async function initializeMap() {
               : event.lngLat,
         )
         .setHTML(
-          `<section class="location-popup"><h3>${title}</h3><div class="popup-stats">${stats}</div>${p.approximate ? `<p class="popup-note">Illustrative area: ${p.boundaryMethod === 'eBird bounding box' ? 'eBird bounding box, not a land or reef outline' : 'country land divided by nearest region centre; not an administrative boundary'}. Counts follow your eBird region code.</p>` : ''}${p.highSeas ? '<p class="popup-note">All High Seas observations in this selection, shown at one representative observation site. No maritime boundary is implied.</p>' : ''}${dataset.kind === 'synthetic' ? '<p class="popup-note">Demonstration data</p>' : ''}</section>`,
+          `<section class="location-popup"><h3>${title}</h3><div class="popup-stats">${stats}</div>${liferList}${p.approximate ? `<p class="popup-note">Illustrative area: ${p.boundaryMethod === 'eBird bounding box' ? 'eBird bounding box, not a land or reef outline' : 'country land divided by nearest region centre; not an administrative boundary'}. Counts follow your eBird region code.</p>` : ''}${p.highSeas ? '<p class="popup-note">All High Seas observations in this selection, shown at one representative observation site. No maritime boundary is implied.</p>' : ''}${dataset.kind === 'synthetic' ? '<p class="popup-note">Demonstration data</p>' : ''}</section>`,
         )
         .addTo(map);
+      const liferToggle = locationPopup.getElement().querySelector('.lifers-toggle');
+      const liferListElement = locationPopup.getElement().querySelector('.lifer-list');
+      if (liferToggle && liferListElement)
+        liferToggle.addEventListener('click', () => {
+          liferListElement.hidden = !liferListElement.hidden;
+          liferToggle.setAttribute('aria-expanded', String(!liferListElement.hidden));
+        });
       if (!p.highSeas && (p.grouping === 'country' || p.grouping === 'region' || p.grouping === 'county')) {
         const bounds = polygonBounds || new mapboxgl.LngLatBounds();
         if (!polygonBounds) for (const record of rows) bounds.extend([record.longitude, record.latitude]);
