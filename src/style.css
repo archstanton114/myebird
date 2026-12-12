@@ -1624,3 +1624,25 @@ body {
 .map-tools {
   display: none !important;
 }
+
+/* Lifers tab: fit six stats on phones, and keep it out of the way during replay. */
+@media (max-width: 760px), (max-height: 500px) {
+  .header .stats.metric-selector {
+    gap: 6px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .header .stats.metric-selector::-webkit-scrollbar {
+    display: none;
+  }
+  .header .stats.metric-selector > * {
+    flex: 0 0 auto;
+  }
+}
+.replaying .stat[data-metric='lifers'] {
+  display: none;
+}
+.popup-stats {
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+}

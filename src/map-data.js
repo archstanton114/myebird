@@ -5,10 +5,23 @@ export function groupMapRecords(records, grouping = 'auto') {
   const groups = new Map();
   for (const record of records) {
     if (grouping === 'region' && !record.region.split('-')[1]) continue;
-    const key = grouping === 'country' ? record.country : grouping === 'region' ? record.region : record.locationId;
+    if (grouping === 'county' && !record.countyKey) continue;
+    const key =
+      grouping === 'country'
+        ? record.country
+        : grouping === 'region'
+          ? record.region
+          : grouping === 'county'
+            ? record.countyKey
+            : record.locationId;
     if (!groups.has(key))
       groups.set(key, {
-        name: grouping === 'country' || grouping === 'region' ? key : record.location,
+        name:
+          grouping === 'country' || grouping === 'region'
+            ? key
+            : grouping === 'county'
+              ? `${record.county}, ${record.region}`
+              : record.location,
         species: new Set(),
         checklists: new Set(),
         locations: new Map(),
@@ -16,6 +29,7 @@ export function groupMapRecords(records, grouping = 'auto') {
         observations: 0,
         individuals: 0,
         additional: 0,
+        lifers: 0,
       });
     const group = groups.get(key);
     group.checklists.add(record.checklist);
@@ -24,6 +38,7 @@ export function groupMapRecords(records, grouping = 'auto') {
     if (record.count === 0) continue;
     group.observations++;
     group.individuals += record.count ?? 0;
+    if (record.lifer) group.lifers++;
     if (record.species && record.exotic !== 'X') group.species.add(record.species);
     else group.additional++;
   }
@@ -56,6 +71,7 @@ export function groupMapRecords(records, grouping = 'auto') {
         observations: group.observations,
         individuals: group.individuals,
         additional: group.additional,
+        lifers: group.lifers,
         speciesIds: [...group.species],
         checklistIds: [...group.checklists],
       },
@@ -105,6 +121,7 @@ export function indexMapLocations(points) {
       observations: props.observations,
       individuals: props.individuals,
       locations: props.locations,
+      lifers: props.lifers,
     }),
     reduce(accumulated, props) {
       // Copy sets: Supercluster may shallow-copy a child cluster's properties.
@@ -115,6 +132,7 @@ export function indexMapLocations(points) {
       accumulated.observations += props.observations;
       accumulated.individuals += props.individuals;
       accumulated.locations += props.locations;
+      accumulated.lifers += props.lifers;
     },
   }).load(points);
 }
@@ -134,6 +152,7 @@ export function clusteredMapFeatures(index, zoom) {
         observations: p.observations,
         individuals: p.individuals,
         locations: p.locations,
+        lifers: p.lifers,
       },
     };
   });

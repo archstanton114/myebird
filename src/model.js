@@ -26,6 +26,7 @@ export function normalizeRecord(row, taxonomy, exoticIndex) {
     countyCode,
     country: row['State/Province'].split('-')[0],
     date: row.Date,
+    time: row.Time || null,
     name: row['Common Name'],
     scientific: row['Scientific Name'],
     code: taxon?.speciesCode || row['Scientific Name'],
@@ -42,6 +43,41 @@ export function normalizeRecord(row, taxonomy, exoticIndex) {
   };
 }
 
+function minutesOfDay(time) {
+  const match = /^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i.exec(time || '');
+  if (!match) return null;
+  let hours = Number(match[1]) % 12;
+  if (!match[3]) hours = Number(match[1]);
+  else if (match[3].toUpperCase() === 'PM') hours += 12;
+  return hours * 60 + Number(match[2]);
+}
+
+// True when record a was made before record b (date, then time, then submission order).
+function seenBefore(a, b) {
+  if (a.date !== b.date) return a.date < b.date;
+  const timeA = minutesOfDay(a.time),
+    timeB = minutesOfDay(b.time);
+  if (timeA !== null && timeB !== null && timeA !== timeB) return timeA < timeB;
+  const idA = Number(String(a.checklist).replace(/\D/g, '')),
+    idB = Number(String(b.checklist).replace(/\D/g, ''));
+  return Number.isFinite(idA) && Number.isFinite(idB) && idA < idB;
+}
+
+// Flags the first-ever record of every countable species ("lifer") and derives the county key.
+// Like eBird life lists, this skips sp./slash/hybrid taxa (species is null for those) and escapees (exotic X).
+export function prepareRecords(records) {
+  const first = new Map();
+  for (const record of records) {
+    record.lifer = false;
+    record.countyKey = record.countyCode || (record.county ? `${record.region}|${record.county}` : null);
+    if (record.count === 0 || !record.species || record.exotic === 'X') continue;
+    const best = first.get(record.species);
+    if (!best || seenBefore(record, best)) first.set(record.species, record);
+  }
+  for (const record of first.values()) record.lifer = true;
+  return records;
+}
+
 export function summarize(records) {
   const species = new Set(),
     checklists = new Set(),
@@ -49,7 +85,8 @@ export function summarize(records) {
     countries = new Set();
   let additional = 0,
     observations = 0,
-    individuals = 0;
+    individuals = 0,
+    lifers = 0;
   for (const record of records) {
     checklists.add(record.checklist);
     locations.add(record.locationId);
@@ -57,6 +94,7 @@ export function summarize(records) {
     if (record.count === 0) continue;
     observations++;
     individuals += record.count ?? 0;
+    if (record.lifer) lifers++;
     if (record.species && record.exotic !== 'X') species.add(record.species);
     else additional++;
   }
@@ -68,6 +106,7 @@ export function summarize(records) {
     observations,
     individuals,
     additional,
+    lifers,
   };
 }
 

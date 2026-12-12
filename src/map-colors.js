@@ -1,6 +1,6 @@
 import { groupMapRecords, groupMapDisplayRecords, indexMapLocations, clusteredMapFeatures } from './map-data.js';
 
-const metrics = ['species', 'checklists', 'observations', 'individuals', 'locations'];
+const metrics = ['species', 'checklists', 'observations', 'individuals', 'locations', 'lifers'];
 
 export function datasetMapScales(records, selectedCodes = new Set()) {
   if (selectedCodes.size)
@@ -14,6 +14,7 @@ export function datasetMapScales(records, selectedCodes = new Set()) {
     off: locations,
     auto: clusters,
     region: groupMapDisplayRecords(records, 'region'),
+    county: groupMapDisplayRecords(records, 'county'),
     country: groupMapDisplayRecords(records, 'country'),
   };
   return {

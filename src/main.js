@@ -4,7 +4,7 @@ import { buildReplay, createReplay } from './replay.js';
 import regionNames from './assets/region-names.json';
 import ebirdCountryNames from './assets/country-names.json';
 import taxonomyMetadata from './assets/taxonomy-source.json';
-import { filterRecords, summarize, pointInPolygon, unwrapPolygon, polygonError, ebirdSummaryLinks } from './model.js';
+import { filterRecords, prepareRecords, summarize, pointInPolygon, unwrapPolygon, polygonError, ebirdSummaryLinks } from './model.js';
 import { loadSnapshot, saveSnapshotMetadata } from './storage.js';
 import { exoticStatusSummary } from './exotic-rules.js';
 import { driveClientId, prepareDrive, saveToDrive, loadFromDrive } from './drive.js';
@@ -166,7 +166,7 @@ function updateMapLegend(metric) {
   $('#map-legend').title =
     `Continuous logarithmic scale from ${maximum ? 1 : 0} to ${format(maximum)}; zero is gray. Based on the full file${selectedCodes.size ? ' for the selected taxa' : ''}; stable across zoom, date and area filters.`;
   $('#map-legend').innerHTML =
-    `<strong>${{ species: 'Species', checklists: 'Checklists', observations: 'Observations', individuals: 'Birds', locations: 'Locations' }[metric]}</strong><div class="continuous-map-ramp" style="background:${maximum > 1 ? `linear-gradient(to right, ${mapPalette.join(',')})` : maximum ? mapPalette.at(-1) : '#87939b'}"></div><div class="continuous-map-ticks">${ticks.map((value) => `<span style="left:${maximum <= 1 ? 100 : ((Math.log(value + 1) - Math.log(2)) / (Math.log(maximum + 1) - Math.log(2))) * 100}%" title="${format(value)}">${format(value)}</span>`).join('')}</div>`;
+    `<strong>${{ species: 'Species', checklists: 'Checklists', observations: 'Observations', individuals: 'Birds', locations: 'Locations', lifers: 'Lifers' }[metric]}</strong><div class="continuous-map-ramp" style="background:${maximum > 1 ? `linear-gradient(to right, ${mapPalette.join(',')})` : maximum ? mapPalette.at(-1) : '#87939b'}"></div><div class="continuous-map-ticks">${ticks.map((value) => `<span style="left:${maximum <= 1 ? 100 : ((Math.log(value + 1) - Math.log(2)) / (Math.log(maximum + 1) - Math.log(2))) * 100}%" title="${format(value)}">${format(value)}</span>`).join('')}</div>`;
 }
 
 function updateMapMetric() {
@@ -407,9 +407,11 @@ function showSpeciesTooltip(event) {
 function renderResults() {
   hideSpeciesTooltip();
   highlightLocation();
-  const locationGrouping = ['country', 'region'].includes(grouping) ? grouping : 'locationId';
-  const locationLabel = { country: 'Country', region: 'Region', locationId: 'Location' }[locationGrouping];
-  const locationPlural = { country: 'Countries', region: 'Regions', locationId: 'Locations' }[locationGrouping];
+  const locationGrouping = ['country', 'region', 'county'].includes(grouping) ? grouping : 'locationId';
+  const locationLabel = { country: 'Country', region: 'Region', county: 'County', locationId: 'Location' }[locationGrouping];
+  const locationPlural = { country: 'Countries', region: 'Regions', county: 'Counties', locationId: 'Locations' }[
+    locationGrouping
+  ];
   $('#search').placeholder = tab === 'species' ? 'Search species' : `Search ${locationPlural.toLowerCase()}`;
   $('#search').setAttribute('aria-label', $('#search').placeholder);
   const query = $('#search')
@@ -423,7 +425,13 @@ function renderResults() {
     for (const record of tab === 'species' ? speciesRecords : filtered) {
       if (tab === 'species' && record.count === 0) continue;
       if (tab === 'locations' && locationGrouping === 'region' && !record.region.split('-')[1]) continue;
-      const key = tab === 'species' ? record.species || record.code : record[locationGrouping];
+      if (tab === 'locations' && locationGrouping === 'county' && !record.countyKey) continue;
+      const key =
+        tab === 'species'
+          ? record.species || record.code
+          : locationGrouping === 'county'
+            ? record.countyKey
+            : record[locationGrouping];
       if (!groups.has(key))
         groups.set(key, {
           ...record,
@@ -432,7 +440,9 @@ function renderResults() {
               ? record.location
               : locationGrouping === 'country'
                 ? countryNames.of(key)
-                : regionNames[key] || key,
+                : locationGrouping === 'county'
+                  ? `${record.county}, ${regionNames[record.region] || record.region}`
+                  : regionNames[key] || key,
           name: tab === 'species' ? record.speciesName || record.name : record.name,
           scientific: record.speciesScientific || record.scientific,
           category: record.species ? 'species' : record.category,
@@ -560,6 +570,7 @@ function refresh(updateSource = true) {
     ['observations', 'observations'],
     ['individuals', 'individuals'],
     ['places', 'locations'],
+    ['lifers', 'lifers'],
   ]) {
     $(`#${id}-count`).textContent =
       key === 'individuals' ? formatMapCount(totals[key], totals.observations) : format(totals[key]);
@@ -628,7 +639,7 @@ function updateMap(rebuild = true) {
   }
   const source = map?.getSource('observations');
   if (!source) return;
-  const key = ['country', 'region'].includes(clustering) ? clustering : 'locations';
+  const key = ['country', 'region', 'county'].includes(clustering) ? clustering : 'locations';
   if (!mapGroups.has(key)) mapGroups.set(key, { points: groupMapDisplayRecords(mapRecords, clustering) });
   const group = mapGroups.get(key);
   mapPoints = group.points;
@@ -1065,15 +1076,22 @@ async function initializeMap() {
       const p = feature.properties;
       const rows = mapRecords.filter(
         (record) =>
-          (p.grouping === 'country' ? record.country : p.grouping === 'region' ? record.region : record.locationId) ===
-          p.id,
+          (p.grouping === 'country'
+            ? record.country
+            : p.grouping === 'region'
+              ? record.region
+              : p.grouping === 'county'
+                ? record.countyKey
+                : record.locationId) === p.id,
       );
       const name =
         p.grouping === 'country'
           ? countryNames.of(p.id)
           : p.grouping === 'region'
             ? regionNames[p.id] || p.name
-            : p.name;
+            : p.grouping === 'county' && rows[0]
+              ? `${rows[0].county}, ${regionNames[rows[0].region] || rows[0].region}`
+              : p.name;
       const links =
         dataset.kind === 'synthetic'
           ? {}
@@ -1087,6 +1105,7 @@ async function initializeMap() {
         ['checklists', 'Checklists', 'checklist'],
         ['observations', 'Observations', 'check'],
         ['individuals', 'Birds', 'count'],
+        ['lifers', 'Lifers', 'species'],
       ]
         .map(([key, label, icon]) => {
           const linked = links[key];
@@ -1098,7 +1117,7 @@ async function initializeMap() {
         })
         .join('');
       const title =
-        p.grouping === 'country' || p.grouping === 'region'
+        p.grouping === 'country' || p.grouping === 'region' || (p.grouping === 'county' && !String(p.id).includes('|'))
           ? `<a href="https://ebird.org/${p.grouping === 'country' || p.grouping === 'region' ? 'region' : 'hotspot'}/${encodeURIComponent(p.id)}" target="_blank" rel="noopener" title="View ${p.grouping === 'country' || p.grouping === 'region' ? p.grouping : 'location'} on eBird">${escapeHtml(name)}</a>`
           : escapeHtml(name);
       const boundary =
@@ -1120,7 +1139,7 @@ async function initializeMap() {
           `<section class="location-popup"><h3>${title}</h3><div class="popup-stats">${stats}</div>${p.approximate ? `<p class="popup-note">Illustrative area: ${p.boundaryMethod === 'eBird bounding box' ? 'eBird bounding box, not a land or reef outline' : 'country land divided by nearest region centre; not an administrative boundary'}. Counts follow your eBird region code.</p>` : ''}${p.highSeas ? '<p class="popup-note">All High Seas observations in this selection, shown at one representative observation site. No maritime boundary is implied.</p>' : ''}${dataset.kind === 'synthetic' ? '<p class="popup-note">Demonstration data</p>' : ''}</section>`,
         )
         .addTo(map);
-      if (!p.highSeas && (p.grouping === 'country' || p.grouping === 'region')) {
+      if (!p.highSeas && (p.grouping === 'country' || p.grouping === 'region' || p.grouping === 'county')) {
         const bounds = polygonBounds || new mapboxgl.LngLatBounds();
         if (!polygonBounds) for (const record of rows) bounds.extend([record.longitude, record.latitude]);
         map.fitBounds(bounds, { padding: 50, maxZoom: 12, retainPadding: false });
@@ -1209,7 +1228,8 @@ async function enterReplay(resume) {
   $('#data-button').disabled = true;
   $('#replay-controls').hidden = false;
   data.scales = selectionColorScales || colorScales;
-  replay = createReplay(map, data, resume?.metric || metric, updateMapLegend, resume);
+  const replayMetric = resume?.metric || metric;
+  replay = createReplay(map, data, replayMetric === 'lifers' ? 'species' : replayMetric, updateMapLegend, resume);
   map.stop();
   map.resize();
   const bounds = new mapboxgl.LngLatBounds();
@@ -1339,7 +1359,11 @@ $('#results').onclick = (event) => {
     refresh();
   } else {
     $('.sidebar').classList.remove('open');
-    if (map && ['country', 'region'].includes(grouping)) {
+    if (map && grouping === 'county') {
+      const bounds = new mapboxgl.LngLatBounds();
+      for (const row of filtered) if (row.countyKey === button.dataset.key) bounds.extend([row.longitude, row.latitude]);
+      if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: 50, maxZoom: 12, retainPadding: false });
+    } else if (map && ['country', 'region'].includes(grouping)) {
       const boundary =
         grouping === 'country' ? countryBoundaries?.get(button.dataset.key) : regionBoundaries.get(button.dataset.key);
       const bounds = boundary
@@ -1516,7 +1540,7 @@ document.querySelectorAll('[data-metric]').forEach(
   (button) =>
     (button.onclick = () => {
       if (replay) {
-        replay.setMetric(button.dataset.metric);
+        if (button.dataset.metric !== 'lifers') replay.setMetric(button.dataset.metric);
         return;
       }
       metric = button.dataset.metric;
@@ -1559,7 +1583,7 @@ function importCsv(file, options = {}) {
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const keepView = !records.length;
       dataset = data.metadata;
-      records = data.records;
+      records = prepareRecords(data.records);
       colorScales = datasetMapScales(records);
       colorSelectionKey = null;
       activeSource = data.source;
@@ -1613,7 +1637,7 @@ $('#data-dialog').oncancel = (event) => {
 $('#explore-demo').onclick = async () => {
   const keepView = !records.length;
   dataset = await (await import('./demo.js')).default();
-  records = dataset.records;
+  records = prepareRecords(dataset.records);
   colorScales = datasetMapScales(records);
   colorSelectionKey = null;
   delete dataset.records;
@@ -1663,7 +1687,7 @@ if (stored) {
   activeSource = stored.source;
   locallySaved = true;
 } else dataset = { kind: 'empty', label: '', records: [] };
-records = dataset.records;
+records = prepareRecords(dataset.records);
 colorScales = datasetMapScales(records);
 delete dataset.records;
 $('#import-status').textContent = dataset.label;
